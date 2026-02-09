@@ -27,7 +27,7 @@ class OrderSerializer(serializers.ModelSerializer):
     def validate(self, data):
         if not data.get('items'):
             raise serializers.ValidationError({'items':'Order must have at least one item'})
-
+        return data
     def create(self, validated_data):
         items_data = validated_data.pop('items', [])  
         order = Order.objects.create(**validated_data)
