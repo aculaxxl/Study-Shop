@@ -41,8 +41,11 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'apps.products',
     'apps.orders',
-    'rest_framework'
+    'api',
+    'rest_framework',
+    'drf_yasg'
 ]
+
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

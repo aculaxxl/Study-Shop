@@ -24,6 +24,3 @@ class OrderSerializer(serializers.ModelSerializer):
         rep = super().to_representation(instance)
         rep['items'] = OrderItemSerializer(instance.items.all(), many=True).data
         return rep
-
-
-    
