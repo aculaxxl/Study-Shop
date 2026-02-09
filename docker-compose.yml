@@ -3,9 +3,9 @@ services:
     image: postgres:15
     container_name: studyshop-db
     environment:
-      POSTRES_DB: studyshop
-      POSRRGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: studyshop
+      POSTGRES_USER: studyshop
+      POSTGRES_PASSWORD: studyshop
     ports:
       - "5432:5432"
     volumes:
