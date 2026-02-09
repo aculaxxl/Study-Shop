@@ -1,10 +1,21 @@
 from rest_framework import serializers
+from apps.products.models import Product
 from apps.orders.models import Order, OrderItem
 
 class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrderItem
         fields = ['product', 'quantity']
+    
+    def validate_quantity(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Quantity must be greater than zero")
+        return value
+
+    def validate_product(self, value):
+        if not Product.objects.filter(pk = value.pk).exists():
+            raise serializers.ValidationError("Product does non exists")
+        return value
 
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True) 
@@ -12,6 +23,10 @@ class OrderSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = ['id', 'name', 'created_at', 'items']
+     
+    def validate(self, data):
+        if not data.get('items'):
+            raise serializers.ValidationError({'items':'Order must have at least one item'})
 
     def create(self, validated_data):
         items_data = validated_data.pop('items', [])  
