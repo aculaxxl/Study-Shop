@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from apps.users.models import Profile
 from django.contrib.auth.models import User
+from django.contrib.auth import authenticate, get_user_model
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only = True)
@@ -17,3 +18,26 @@ class RegisterSerializer(serializers.ModelSerializer):
         )
         Profile.objects.create(user = user)
         return user
+    
+class LoginSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only = True)
+
+    def validate(self, data):
+        email = data.get("email")
+        password = data.get("password")
+        if email is None or password is None:
+            raise serializers.ValidationError("Email і пароль є необхідними для заповнення")
+        
+        try:
+            user_obj = User.objects.get(email = email)
+            username = user_obj.username
+        except User.DoesNotExist:
+            raise serializers.ValidationError("Невірний Email або пароль")
+
+        user = authenticate(username = username, password = password)
+        if not user:
+            raise serializers.ValidationError("Невірний email або пароль")
+        
+        data['user'] = user
+        return data
