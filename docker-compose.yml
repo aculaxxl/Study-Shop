@@ -2,10 +2,12 @@ services:
   db:
     image: postgres:15
     container_name: studyshop-db
+    env_file:
+      - .env
     environment:
-      POSTGRES_DB: studyshop
-      POSTGRES_USER: studyshop
-      POSTGRES_PASSWORD: studyshop
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
       - "5432:5432"
     volumes:
