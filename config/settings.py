@@ -43,7 +43,8 @@ INSTALLED_APPS = [
     'apps.orders',
     'api',
     'rest_framework',
-    'drf_yasg'
+    'drf_yasg',
+    'apps.users'
 ]
 
 
@@ -110,6 +111,12 @@ AUTH_PASSWORD_VALIDATORS = [
         'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
 ]
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ),
+}
 
 
 # Internationalization
