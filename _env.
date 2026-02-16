@@ -1,0 +1,7 @@
+SECRET_KEY = 'django-insecure-cqu_+eq=_lxvh=aqgvve4g3r9pu7n(dl2_p##elveomfnkfk1-'
+DEBUG = True
+POSTGRES_DB = studyshop
+POSTGRES_USER = studyshop
+POSTGRES_PASSWORD = studyshop
+POSTGERS_HOST = db
+POSTGRES_PORT = 5432
