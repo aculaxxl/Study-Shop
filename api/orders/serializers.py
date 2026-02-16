@@ -3,39 +3,40 @@ from apps.products.models import Product
 from apps.orders.models import Order, OrderItem
 
 class OrderItemSerializer(serializers.ModelSerializer):
+    product_name = serializers.ReadOnlyField(source = 'product.name')
+    product_price = serializers.ReadOnlyField(source = 'product.price')
+    product = serializers.PrimaryKeyRelatedField(queryset = Product.objects.all())
     class Meta:
         model = OrderItem
-        fields = ['product', 'quantity']
+        fields = ['product', 'quantity', 'product_name', 'product_price']
     
     def validate_quantity(self, value):
         if value <= 0:
             raise serializers.ValidationError("Quantity must be greater than zero")
         return value
 
-    def validate_product(self, value):
-        if not Product.objects.filter(pk = value.pk).exists():
-            raise serializers.ValidationError("Product does non exists")
-        return value
 
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True) 
+    total = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
-        fields = ['id', 'name', 'created_at', 'items']
-     
-    def validate(self, data):
-        if not data.get('items'):
-            raise serializers.ValidationError({'items':'Order must have at least one item'})
-        return data
+        fields = ['id', 'user', 'name', 'created_at', 'items', 'total']
+        read_only_fields = ['user', 'total']
+
+    
+    def get_total(self, obj):
+        return sum([item.product.price*item.quantity for item in obj.items.all()])
+    
     def create(self, validated_data):
         items_data = validated_data.pop('items', [])  
-        order = Order.objects.create(**validated_data)
+        request = self.context.get('request')
+        if request is None:
+            raise serializers.ValidationError("Request context is required")
+        
+        order = Order.objects.create(user = request.user, **validated_data)
         for item in items_data:
             OrderItem.objects.create(order=order, **item)
         return order
 
-    def to_representation(self, instance):
-        rep = super().to_representation(instance)
-        rep['items'] = OrderItemSerializer(instance.items.all(), many=True).data
-        return rep
