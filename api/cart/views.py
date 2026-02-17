@@ -51,7 +51,7 @@ class UpdateCartItemView(APIView):
     def patch(self, request, item_id):
         try:
             cart_item = CartItem.objects.get(
-                id = item_id,
+                product_id = item_id,
                 cart__user = request.user
             
             )
