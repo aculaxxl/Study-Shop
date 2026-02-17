@@ -1,0 +1,126 @@
+from django.db import transaction
+from django.shortcuts import render
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from rest_framework import status
+from apps.cart.models import Cart, CartItem
+from .serializers import CartItemSerializer, CartSerializer, CartItemUpdateSerializer
+from apps.orders.models import Order, OrderItem
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
+
+
+class AddToCartView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @swagger_auto_schema(request_body=CartItemSerializer)
+    def post(self, request):
+        serializer = CartItemSerializer(data = request.data)
+        serializer.is_valid(raise_exception=True)
+
+        product = serializer.validated_data['product']
+        quantity = serializer.validated_data['quantity']
+
+        cart, created = Cart.objects.get_or_create(user = request.user)
+
+        cart_item, item_created = CartItem.objects.get_or_create(
+            cart = cart,
+            product = product,
+            defaults={'quantity': quantity}
+        )
+
+        if not item_created:
+            cart_item.quantity += quantity
+            cart_item.save()
+
+        return Response(CartItemSerializer(cart_item).data, status = status.HTTP_200_OK)
+    
+class CartView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        cart, created = Cart.objects.get_or_create(user = request.user)
+        serializer = CartSerializer(cart)
+        return Response(serializer.data)
+
+class UpdateCartItemView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @swagger_auto_schema(request_body=CartItemUpdateSerializer)
+    def patch(self, request, item_id):
+        try:
+            cart_item = CartItem.objects.get(
+                id = item_id,
+                cart__user = request.user
+            
+            )
+        except CartItem.DoesNotExist:
+            return Response(
+                {'detail': 'Item not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        quantity = request.data.get('quantity')
+
+        if not quantity or int(quantity) <= 0:
+            return Response(
+                {'detail': 'Quantity must be greater than zero'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        cart_item.quantity = quantity
+        cart_item.save()
+
+        return Response({'detail': 'Quantity is updated'})
+    
+class RemoveCartItemView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, item_id):
+        try:
+            cart_item = CartItem.objects.get(
+                id = item_id,
+                cart__user = request.user
+            )
+        except CartItem.DoesNotExist:
+            return Response(
+                {'detail': 'Item not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        cart_item.delete()
+        return Response({'detail': 'Item removed'})
+
+class CheckoutView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request):
+        try:
+            cart = request.user.cart
+        except:
+            return Response(
+                {'detail': 'Cart is empty'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        if not cart.items.exists():
+            return Response(
+                {'detail': 'Cart is empty'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        order = Order.objects.create(
+            user = request.user,
+            name = f"Order by {request.user.username}"
+        )
+
+        for item in cart.items.all():
+            OrderItem.objects.create(
+                order = order,
+                product = item.product,
+                quantity = item.quantity
+            )
+
+        cart.items.all().delete()
+
+        return Response({'detail': 'Order created successfully'})

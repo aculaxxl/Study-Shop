@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'api',
     'apps.users',
     'apps.profiles',
+    'apps.cart'
 
 ]
 

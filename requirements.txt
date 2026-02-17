@@ -3,3 +3,7 @@ djangorestframework
 djangorestframework-simplejwt
 Pillow
 psycopg2-binary
+python-dotenv
+django-filter
+drf-yasg
+django-cors-headers
