@@ -22,8 +22,15 @@ class OrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ['id', 'user', 'name', 'created_at', 'items', 'total']
+        fields = ['id', 'user', 'name', 'created_at', 'items', 'total', 'status']
         read_only_fields = ['user', 'total']
+
+    def get_field(self):
+        fields = super().get_fields()
+        request = self.context.get('request')
+        if request and not request.user.is_staff:
+            fields['status'].read_only = True
+        return fields
 
     
     def get_total(self, obj):
@@ -39,4 +46,5 @@ class OrderSerializer(serializers.ModelSerializer):
         for item in items_data:
             OrderItem.objects.create(order=order, **item)
         return order
+    
 
