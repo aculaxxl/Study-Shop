@@ -4,16 +4,17 @@ from apps.orders.models import Order, OrderItem
 
 class OrderItemSerializer(serializers.ModelSerializer):
     product_name = serializers.ReadOnlyField(source = 'product.name')
-    product_price = serializers.ReadOnlyField(source = 'product.price')
+    price = serializers.ReadOnlyField()
     product = serializers.PrimaryKeyRelatedField(queryset = Product.objects.all())
     class Meta:
         model = OrderItem
-        fields = ['product', 'quantity', 'product_name', 'product_price']
+        fields = ['product', 'quantity', 'product_name', 'price']
     
     def validate_quantity(self, value):
         if value <= 0:
             raise serializers.ValidationError("Quantity must be greater than zero")
         return value
+    
 
 
 class OrderSerializer(serializers.ModelSerializer):
@@ -34,7 +35,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
     
     def get_total(self, obj):
-        return sum([item.product.price*item.quantity for item in obj.items.all()])
+        return sum([item.cost for item in obj.items.all()])
     
     def create(self, validated_data):
         items_data = validated_data.pop('items', [])  
