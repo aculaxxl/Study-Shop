@@ -1,9 +1,9 @@
 from django.urls import path, include
 
 urlpatterns = [
-    path("", include("api.products.urls")),
-    path("", include("api.orders.urls")),
-    path("", include("api.users.urls")),
-    path("", include("api.profiles.urls")),
-    path("", include("api.cart.urls"))
+    path("products/", include("api.products.urls")),
+    path("orders/", include("api.orders.urls")),
+    path("users/", include("api.users.urls")),
+    path("profiles/", include("api.profiles.urls")),
+    path("cart/", include("api.cart.urls"))
 ]

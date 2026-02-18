@@ -1,6 +1,10 @@
-from django.urls import path
-from .views import OrderListCreateAPIViev
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
+from .views import  OrderViewSet
+
+router = DefaultRouter()
+router.register(r"", OrderViewSet, basename="order")
 
 urlpatterns = [
-    path("orders/", OrderListCreateAPIViev.as_view(), name="order-list-create")
-]
+    path("", include(router.urls))
+    ]

@@ -18,15 +18,15 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
 
 class OrderSerializer(serializers.ModelSerializer):
-    items = OrderItemSerializer(many=True) 
+    items = OrderItemSerializer(many=True, read_only = True) 
     total = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
         fields = ['id', 'user', 'name', 'created_at', 'items', 'total', 'status']
-        read_only_fields = ['user', 'total']
+        read_only_fields = ['user', 'total', 'items']
 
-    def get_field(self):
+    def get_fields(self):
         fields = super().get_fields()
         request = self.context.get('request')
         if request and not request.user.is_staff:
@@ -36,16 +36,6 @@ class OrderSerializer(serializers.ModelSerializer):
     
     def get_total(self, obj):
         return sum([item.cost for item in obj.items.all()])
-    
-    def create(self, validated_data):
-        items_data = validated_data.pop('items', [])  
-        request = self.context.get('request')
-        if request is None:
-            raise serializers.ValidationError("Request context is required")
-        
-        order = Order.objects.create(user = request.user, **validated_data)
-        for item in items_data:
-            OrderItem.objects.create(order=order, **item)
-        return order
+
     
 
