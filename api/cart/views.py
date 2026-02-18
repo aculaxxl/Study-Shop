@@ -62,7 +62,13 @@ class UpdateCartItemView(APIView):
             )
         quantity = request.data.get('quantity')
 
-        if not quantity or int(quantity) <= 0:
+        try:
+            quantity = int(quantity)
+        except(ValueError, TypeError):
+            return Response(
+                {'detail':'Quantity must be a valid value'}, status=status.HTTP_400_BAD_REQUEST
+            )
+        if quantity <= 0:
             return Response(
                 {'detail': 'Quantity must be greater than zero'},
                 status=status.HTTP_400_BAD_REQUEST
@@ -71,7 +77,7 @@ class UpdateCartItemView(APIView):
         cart_item.quantity = quantity
         cart_item.save()
 
-        return Response({'detail': 'Quantity is updated'})
+        return Response({'detail': 'Quantity is updated'}, status=status.HTTP_200_OK)
     
 class RemoveCartItemView(APIView):
     permission_classes = [IsAuthenticated]
@@ -79,7 +85,7 @@ class RemoveCartItemView(APIView):
     def delete(self, request, item_id):
         try:
             cart_item = CartItem.objects.get(
-                id = item_id,
+                product_id = item_id,
                 cart__user = request.user
             )
         except CartItem.DoesNotExist:
@@ -118,7 +124,8 @@ class CheckoutView(APIView):
             OrderItem.objects.create(
                 order = order,
                 product = item.product,
-                quantity = item.quantity
+                quantity = item.quantity,
+                price = item.product.price
             )
 
         cart.items.all().delete()

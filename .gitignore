@@ -1,4 +1,6 @@
 __pycache__/
+.vscode/
+/avatars
 *.pyc
 *.pyo
 *.pyd
