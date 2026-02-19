@@ -9,6 +9,7 @@ from .serializers import CartItemSerializer, CartSerializer, CartItemUpdateSeria
 from apps.orders.models import Order, OrderItem
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
+from apps.products.models import Product
 
 
 class AddToCartView(APIView):
@@ -74,6 +75,12 @@ class UpdateCartItemView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
         
+        if quantity > int(cart_item.product.stock):
+            return Response(
+                {'detail': f'Not enought goods. There are only {cart_item.product.stock} items in stock'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
         cart_item.quantity = quantity
         cart_item.save()
 
@@ -119,8 +126,19 @@ class CheckoutView(APIView):
             user = request.user,
             name = f"Order by {request.user.username}"
         )
+        for item in cart.items.all():
+            item.product.refresh_from_db() 
+            if item.product.stock < item.quantity:
+                return Response(
+                    {'detail': "Not enought goods. There are only {item.product.stock} items in stock"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
         for item in cart.items.all():
+            product = item.product
+            product.stock -= item.quantity
+            product.save()
+
             OrderItem.objects.create(
                 order = order,
                 product = item.product,
