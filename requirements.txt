@@ -7,3 +7,4 @@ python-dotenv
 django-filter
 drf-yasg
 django-cors-headers
+django-filter

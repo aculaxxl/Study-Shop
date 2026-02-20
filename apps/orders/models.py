@@ -1,5 +1,7 @@
 from django.db import models
+from django.db.models.signals import post_delete
 from django.contrib.auth.models import User
+from django.dispatch import receiver
 from apps.products.models import Product
 from .services import OrderCalculationService
 from apps.products.services import StockService
@@ -42,10 +44,13 @@ class OrderItem(models.Model):
         return OrderCalculationService.calculate_item_cost(self.price, self.quantity)
     
     def save(self, *args, **kwargs):
+
         if (self.price is None or self.price == 0) and self.product:
             self.price = self.product.price
         if not self.pk:
             StockService.reduce_stock(self.product, self.quantity)
+            StockService.order_counter(self.product)
+
         else:
             old_item = OrderItem.objects.get(pk = self.pk)
             diff = self.quantity - old_item.quantity
@@ -55,8 +60,8 @@ class OrderItem(models.Model):
                 StockService.restore_stock(self.product, abs(diff))
         super().save(*args, **kwargs)
 
-    
-    def delete(self, *args, **kwargs):
-        if self.product:
-            StockService.restore_stock(self.product, self.quantity)
-        super().delete(*args, **kwargs)
+@receiver(post_delete, sender=OrderItem)
+def handle_stock_on_item_delete(sender, instance, **kwargs):
+    if instance:
+        StockService.restore_stock(instance.product, instance.quantity)
+        StockService.order_counter_minus(instance.product)

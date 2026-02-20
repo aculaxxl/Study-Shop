@@ -21,3 +21,15 @@ class StockService:
     def restore_stock(product, quantity):
         product.stock += quantity
         product.save()
+
+    @staticmethod
+    def order_counter(product):
+        product.order_count += 1
+        product.save(update_fields = ['order_count'])
+        return True
+    
+    @staticmethod
+    def order_counter_minus(product):
+        product.order_count -= 1
+        product.save(update_fields = ['order_count'])
+        return True
