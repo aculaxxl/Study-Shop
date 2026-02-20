@@ -126,19 +126,19 @@ class CheckoutView(APIView):
             user = request.user,
             name = f"Order by {request.user.username}"
         )
-        for item in cart.items.all():
-            item.product.refresh_from_db() 
+
+        items = cart.items.select_related('product').all()
+        for item in items:
+            
             if item.product.stock < item.quantity:
                 return Response(
-                    {'detail': "Not enought goods. There are only {item.product.stock} items in stock"},
+                    {'detail': f"Not enought goods. There are only {item.product.stock} items in stock"},
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
-        for item in cart.items.all():
+        for item in items:
             product = item.product
-            product.stock -= item.quantity
-            product.save()
-
+            
             OrderItem.objects.create(
                 order = order,
                 product = item.product,

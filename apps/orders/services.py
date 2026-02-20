@@ -13,3 +13,4 @@ class OrderCalculationService:
             total += item_cost
 
         return total
+    

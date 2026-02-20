@@ -7,6 +7,8 @@ class Product(models.Model):
     is_active = models.BooleanField(default=True)
     """stock of goods in a warehouse"""
     stock = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    order_count = models.PositiveIntegerField(default=0, editable=False)
     
 
     def __str__(self):
