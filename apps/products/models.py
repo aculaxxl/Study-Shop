@@ -1,4 +1,6 @@
 from django.db import models
+from django.core.validators import MinValueValidator, MaxValueValidator
+from apps.users.models import User
 
 class Category(models.Model):
     name = models.CharField(max_length=100, unique=True)
@@ -30,3 +32,17 @@ class Product(models.Model):
     def __str__(self):
         return f"{self.name} (Remaining goods: {self.stock})"
     
+class Review(models.Model):
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='reviews')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='rewiews')
+    rating = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)]
+        )
+    text = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        unique_together = ('product', 'user')
+        ordering = ['-created_at']
+        
+    def __str__(self):
+        return f"Review by {self.user.username} for {self.product.name} {self.rating} stars"
