@@ -19,12 +19,12 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only = True) 
-    total = serializers.SerializerMethodField()
+    total_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
 
     class Meta:
         model = Order
-        fields = ['id', 'user', 'name', 'created_at', 'items', 'total', 'status']
-        read_only_fields = ['user', 'total', 'items']
+        fields = ['id', 'user', 'name', 'created_at', 'items', 'total_price', 'status']
+        read_only_fields = ['user', 'total_price', 'items']
 
     def get_fields(self):
         fields = super().get_fields()
@@ -34,8 +34,6 @@ class OrderSerializer(serializers.ModelSerializer):
         return fields
 
     
-    def get_total(self, obj):
-        return sum([item.cost for item in obj.items.all()])
 
     
 
