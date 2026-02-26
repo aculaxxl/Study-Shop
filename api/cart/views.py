@@ -1,8 +1,8 @@
 from django.db import transaction
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework import status
 from apps.cart.models import Cart, CartItem
 from .serializers import CartItemSerializer, CartSerializer, CartItemUpdateSerializer
@@ -10,6 +10,9 @@ from apps.orders.models import Order, OrderItem
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 from apps.products.models import Product
+from apps.orders.models import Order
+from django.urls import reverse
+from .tasks import send_order_notification
 
 
 class AddToCartView(APIView):
@@ -145,7 +148,34 @@ class CheckoutView(APIView):
                 quantity = item.quantity,
                 price = item.product.price
             )
-
         cart.items.all().delete()
+        
+        relative_url = reverse('order-detail-secret',kwargs={'secret_key':order.secret_key})
+        full_url = request.build_absolute_uri(relative_url)
+        send_order_notification(order.id, full_url)
 
         return Response({'detail': 'Order created successfully'})
+    
+class OrderDetailSecretView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request, secret_key):
+        order = get_object_or_404(Order, secret_key = secret_key)
+
+        items_data = []
+        for item in order.items.all():  
+            items_data.append({
+                "product": item.product.name,
+                "quantity": item.quantity,
+                "total item price": str(item.price*item.quantity)
+            })
+
+
+        data = {
+            "order_id": order.id,
+            "customer_username": order.user.username,
+            "customer_email": order.user.email,
+            "items": items_data
+        }
+
+        return Response(data)
