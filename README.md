@@ -1,5 +1,6 @@
 Міні-проект інтернет магазину для навчальних цілей. 
 Створений з використанням Django.
 Має застосунок 'shop' з базовою структурою.
-To run: 
-python manage.py runserver
+Інтеграція Google OAuth для авторизації.
+To run через Docker (рекомендовано): 
+docker-compose up --build
